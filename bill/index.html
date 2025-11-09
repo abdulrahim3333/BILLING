@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Mini Health App</title>
+  <style>
+    /* Basic reset & layout */
+    :root{font-family:system-ui,-apple-system,Segoe UI,Roboto,"Helvetica Neue",Arial;line-height:1.4}
+    *{box-sizing:border-box}
+    body{margin:0;padding:0;background:#f7f9fb;color:#111;display:flex;flex-direction:column;min-height:100vh}
+    header{background:#0f1724;color:white;padding:12px 16px;display:flex;align-items:center;justify-content:space-between}
+    .brand{font-weight:700}
+    nav a{color:rgba(255,255,255,.9);text-decoration:none;margin-left:14px;font-size:0.95rem}
+    main{flex:1;padding:18px;max-width:900px;margin:18px auto;width:94%}
+    .container{display:grid;gap:18px;grid-template-columns:1fr}
+    @media(min-width:800px){.container{grid-template-columns:1fr 360px}}
+    /* Form card */
+    .card{background:white;padding:18px;border-radius:12px;box-shadow:0 6px 20px rgba(15,23,36,.06);border:1px solid rgba(15,23,36,.04)}
+    form .row{display:flex;gap:12px;flex-wrap:wrap}
+    label{display:block;font-size:.9rem;margin-bottom:6px;color:#333}
+    input[type="text"],input[type="number"],input[type="email"],select{width:100%;padding:10px;border-radius:8px;border:1px solid #d7dbe0;font-size:0.95rem}
+    .field{min-width:0;flex:1 1 140px;margin-bottom:12px}
+    .actions{display:flex;gap:10px;align-items:center;margin-top:8px}
+    button{padding:10px 14px;border-radius:8px;border:0;cursor:pointer;font-weight:600}
+    .btn-primary{background:#0b84ff;color:white}
+    .btn-ghost{background:transparent;border:1px solid #d7dbe0}
+    /* Summary */
+    .summary h3{margin:0 0 8px 0}
+    .bmi{font-size:1.6rem;font-weight:700}
+    .small{font-size:.9rem;color:#555}
+    .saved{display:inline-block;padding:6px 8px;border-radius:8px;background:#e6ffef;color:#01543e;font-weight:600;border:1px solid #c6f0d8}
+    /* Footer */
+    footer{padding:12px 16px;text-align:center;color:#666;font-size:.9rem}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">HealthMini</div>
+    <nav>
+      <a href="#" onclick="scrollToSection(event,'home')">Home</a>
+      <a href="#" onclick="scrollToSection(event,'profile')">Profile</a>
+      <a href="#" onclick="scrollToSection(event,'about')">About</a>
+    </nav>
+  </header>
+
+  <main id="home">
+    <div class="container">
+      <!-- Form -->
+      <section class="card">
+        <h2>Personal & Health Details</h2>
+        <p class="small">Fill your details to calculate BMI and save your profile locally.</p>
+
+        <form id="healthForm" novalidate>
+          <div class="row">
+            <div class="field">
+              <label for="fullName">Full name *</label>
+              <input id="fullName" name="fullName" type="text" required placeholder="e.g. Rahim M" />
+            </div>
+
+            <div class="field">
+              <label for="age">Age *</label>
+              <input id="age" name="age" type="number" min="0" required placeholder="Years" />
+            </div>
+
+            <div class="field">
+              <label for="gender">Gender</label>
+              <select id="gender" name="gender">
+                <option value="">Prefer not to say</option>
+                <option>Male</option>
+                <option>Female</option>
+                <option>Other</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="height">Height (cm) *</label>
+              <input id="height" name="height" type="number" min="0" required placeholder="e.g. 170" />
+            </div>
+
+            <div class="field">
+              <label for="weight">Weight (kg) *</label>
+              <input id="weight" name="weight" type="number" min="0" required placeholder="e.g. 65" />
+            </div>
+
+            <div class="field">
+              <label for="email">Email</label>
+              <input id="email" name="email" type="email" placeholder="you@example.com" />
+            </div>
+
+            <div class="field">
+              <label for="phone">Phone</label>
+              <input id="phone" name="phone" type="text" placeholder="+91 9*********" />
+            </div>
+          </div>
+
+          <div class="actions">
+            <button type="submit" class="btn-primary">Submit</button>
+            <button type="button" id="clearBtn" class="btn-ghost">Clear saved data</button>
+            <div id="savedIndicator" style="margin-left:auto"></div>
+          </div>
+        </form>
+      </section>
+
+      <!-- Summary panel -->
+      <aside class="card summary" id="summaryPanel" aria-live="polite">
+        <h3>Submission Summary</h3>
+        <div id="summaryContent">
+          <p class="small">No data yet. Fill the form and submit to see results.</p>
+        </div>
+      </aside>
+    </div>
+
+    <section id="profile" style="margin-top:20px" class="card">
+      <h3>Saved Profile</h3>
+      <div id="profileContent" class="small">No saved profile.</div>
+    </section>
+
+    <section id="about" style="margin-top:20px" class="card">
+      <h3>About</h3>
+      <p class="small">This mini app collects basic health data and calculates BMI. It stores data locally in your browser only.</p>
+    </section>
+  </main>
+
+  <footer>Mini Health App — stored locally in your browser.</footer>
+
+  <script>
+    // Helper: scroll to sections
+    function scrollToSection(e, id) {
+      e.preventDefault();
+      document.getElementById(id).scrollIntoView({behavior:'smooth',block:'start'});
+    }
+
+    const form = document.getElementById('healthForm');
+    const summary = document.getElementById('summaryContent');
+    const profileDiv = document.getElementById('profileContent');
+    const savedIndicator = document.getElementById('savedIndicator');
+    const clearBtn = document.getElementById('clearBtn');
+
+    // Validate email simple
+    function isValidEmail(email) {
+      return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+    }
+
+    // BMI calculation and category
+    function calculateBMI(weightKg, heightCm) {
+      const h = heightCm / 100;
+      if (h <= 0) return null;
+      const bmi = weightKg / (h * h);
+      return Math.round(bmi * 10) / 10; // one decimal
+    }
+
+    function bmiCategory(bmi) {
+      if (bmi === null) return '';
+      if (bmi < 18.5) return 'Underweight';
+      if (bmi < 25) return 'Normal weight';
+      if (bmi < 30) return 'Overweight';
+      return 'Obese';
+    }
+
+    // Save to localStorage
+    function saveProfile(data) {
+      localStorage.setItem('healthProfile', JSON.stringify(data));
+      showSaved(true);
+      renderProfile();
+    }
+
+    function clearProfile() {
+      localStorage.removeItem('healthProfile');
+      showSaved(false);
+      renderProfile();
+      summary.innerHTML = '<p class="small">No data yet. Fill the form and submit to see results.</p>';
+    }
+
+    function showSaved(flag) {
+      if (flag) {
+        savedIndicator.innerHTML = '<span class="saved">Saved</span>';
+      } else {
+        savedIndicator.innerHTML = '';
+      }
+    }
+
+    function renderProfile() {
+      const raw = localStorage.getItem('healthProfile');
+      if (!raw) {
+        profileDiv.textContent = 'No saved profile.';
+        showSaved(false);
+        return;
+      }
+      showSaved(true);
+      const data = JSON.parse(raw);
+      profileDiv.innerHTML = `
+        <strong>${escapeHtml(data.fullName || '—')}</strong><br/>
+        Age: ${escapeHtml(String(data.age || '—'))} • Gender: ${escapeHtml(data.gender || '—')}<br/>
+        Height: ${escapeHtml(String(data.height || '—'))} cm • Weight: ${escapeHtml(String(data.weight || '—'))} kg<br/>
+        BMI: ${escapeHtml(String(data.bmi || '—'))} (${escapeHtml(data.bmiCategory || '')})<br/>
+        ${data.email ? 'Email: ' + escapeHtml(data.email) + '<br/>' : ''} 
+      `;
+    }
+
+    // Basic XSS protection for displayed text
+    function escapeHtml(s) {
+      if (!s) return '';
+      return s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+    }
+
+    form.addEventListener('submit', function(e) {
+      e.preventDefault();
+      const fullName = form.fullName.value.trim();
+      const age = Number(form.age.value);
+      const gender = form.gender.value;
+      const height = Number(form.height.value);
+      const weight = Number(form.weight.value);
+      const email = form.email.value.trim();
+      const phone = form.phone.value.trim();
+
+      // Validation
+      const errors = [];
+      if (!fullName) errors.push('Full name is required.');
+      if (!age || age <= 0) errors.push('Please enter a valid age.');
+      if (!height || height <= 0) errors.push('Please enter a valid height (cm).');
+      if (!weight || weight <= 0) errors.push('Please enter a valid weight (kg).');
+      if (email && !isValidEmail(email)) errors.push('Please enter a valid email address.');
+
+      if (errors.length) {
+        summary.innerHTML = '<div style="color:#c0392b"><strong>Errors:</strong><ul>' + errors.map(e=>'<li>'+escapeHtml(e)+'</li>').join('') + '</ul></div>';
+        return;
+      }
+
+      const bmi = calculateBMI(weight, height);
+      const category = bmiCategory(bmi);
+
+      const result = {
+        fullName, age, gender, height, weight, email, phone,
+        bmi, bmiCategory: category,
+        savedAt: new Date().toISOString()
+      };
+
+      // Save locally
+      saveProfile(result);
+
+      // Show summary
+      summary.innerHTML = `
+        <div>
+          <div style="display:flex;align-items:baseline;gap:12px">
+            <div>
+              <div class="bmi">${bmi}</div>
+              <div class="small">${escapeHtml(category)}</div>
+            </div>
+            <div style="flex:1">
+              <strong>${escapeHtml(fullName)}</strong><br/>
+              Age: ${escapeHtml(String(age))} • Gender: ${escapeHtml(gender || '—')}<br/>
+              Height: ${escapeHtml(String(height))} cm • Weight: ${escapeHtml(String(weight))} kg
+              ${email ? '<br/>Email: ' + escapeHtml(email) : ''}
+            </div>
+          </div>
+        </div>
+      `;
+      // Optionally reset form: comment out if you prefer to keep values
+      // form.reset();
+    });
+
+    clearBtn.addEventListener('click', function() {
+      if (confirm('Clear saved profile from this browser?')) {
+        clearProfile();
+      }
+    });
+
+    // Load saved profile on start
+    renderProfile();
+  </script>
+</body>
+</html>
